@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS2 Market — Торговая площадка скинов (демо)</title>
+    <meta name="description" content="Учебная копия торговой площадки Steam. Демонстрационный проект, реальные платежи не принимаются.">
+    <style>
+        :root {
+            --bg-main: #1b2838;
+            --bg-secondary: #171a21;
+            --bg-card: #0e141d;
+            --accent-blue: #66c0f4;
+            --btn-green: #5c7e10;
+            --btn-green-hover: #7ea617;
+            --text-main: #c6d4df;
+            --text-bright: #ffffff;
+            --text-dim: #8f98a0;
+            --border-color: #2a475e;
+            --danger: #a31010;
+
+            /* Rarity Colors */
+            --rarity-covert: #eb4b4b;
+            --rarity-classified: #d32ce6;
+            --rarity-restricted: #8847ff;
+            --rarity-milspec: #4b69ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Motiva Sans", Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* HEADER */
+        header {
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: bold;
+            color: var(--text-bright);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+
+        .logo span { color: var(--accent-blue); }
+
+        nav { display: flex; gap: 20px; }
+
+        .nav-link {
+            color: var(--text-main);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 15px;
+            padding: 5px 10px;
+            border-radius: 3px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--text-bright);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .user-panel {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 6px 14px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .balance-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .balance-amount {
+            color: #a4d007;
+            font-weight: bold;
+            font-size: 15px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .btn-deposit {
+            background: linear-gradient(to bottom, #799905 5%, #536904 95%);
+            color: var(--text-bright);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .btn-deposit:hover { background: linear-gradient(to bottom, #8ed100 5%, #6a8c00 95%); }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 3px;
+            border: 1px solid var(--accent-blue);
+        }
+
+        /* MAIN CONTAINER */
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+            flex-grow: 1;
+            width: 100%;
+        }
+
+        /* FILTERS BAR */
+        .filters-bar {
+            background-color: var(--bg-card);
+            padding: 15px 20px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .search-input, .select-filter {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-bright);
+            padding: 8px 12px;
+            border-radius: 3px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .search-input { flex-grow: 1; min-width: 200px; }
+
+        .search-input:focus, .select-filter:focus { border-color: var(--accent-blue); }
+
+        .results-line {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-bottom: 18px;
+        }
+
+        /* SKINS GRID */
+        .skins-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .skin-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+            position: relative;
+        }
+
+        .skin-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+            border-color: var(--accent-blue);
+        }
+
+        .skin-rarity-bar { height: 4px; width: 100%; }
+
+        .skin-img-wrap {
+            height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            background: radial-gradient(circle, rgba(42,71,94,0.3) 0%, rgba(14,20,29,0.8) 100%);
+            cursor: pointer;
+        }
+
+        .skin-img-wrap img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0px 5px 5px rgba(0,0,0,0.5));
+        }
+
+        .skin-info {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+
+        .skin-weapon {
+            font-size: 12px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+
+        .skin-name {
+            font-size: 15px;
+            font-weight: bold;
+            color: var(--text-bright);
+            margin: 2px 0 6px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+
+        .skin-name:hover { color: var(--accent-blue); }
+
+        .skin-meta {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .skin-wear {
+            font-size: 11px;
+            color: var(--accent-blue);
+            display: inline-block;
+            background: rgba(102, 192, 244, 0.1);
+            padding: 2px 6px;
+            border-radius: 2px;
+        }
+
+        .skin-listings { font-size: 11px; color: var(--text-dim); }
+
+        .skin-bottom {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .skin-price {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--text-bright);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .skin-price small {
+            display: block;
+            font-size: 10px;
+            font-weight: normal;
+            color: var(--text-dim);
+        }
+
+        .btn-buy {
+            background-color: var(--btn-green);
+            color: var(--text-bright);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 2px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 13px;
+        }
+
+        .btn-buy:hover:not(:disabled) { background-color: var(--btn-green-hover); }
+
+        .btn-buy:disabled {
+            background-color: #3a4049;
+            color: #6b737c;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background-color: var(--border-color);
+            color: var(--text-bright);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 2px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .btn-secondary:hover { background-color: #35587a; }
+
+        /* PROFILE SECTION */
+        .profile-section {
+            display: none;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 25px;
+        }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .profile-avatar-large {
+            width: 80px;
+            height: 80px;
+            border-radius: 4px;
+            border: 2px solid var(--accent-blue);
+        }
+
+        .profile-details h2 { color: var(--text-bright); margin-bottom: 5px; }
+
+        .trade-url-box {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            max-width: 500px;
+            flex-wrap: wrap;
+        }
+
+        .inventory-title {
+            color: var(--text-bright);
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .inventory-value {
+            font-size: 14px;
+            font-weight: normal;
+            color: var(--text-dim);
+        }
+
+        .inventory-value b { color: #a4d007; font-variant-numeric: tabular-nums; }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.open { display: flex; }
+
+        .modal {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            width: 400px;
+            max-width: 100%;
+            padding: 25px;
+            border-radius: 4px;
+            position: relative;
+        }
+
+        .modal-wide { width: 640px; }
+
+        .modal-title { color: var(--text-bright); font-size: 18px; margin-bottom: 15px; }
+
+        .modal-close {
+            position: absolute;
+            top: 12px;
+            right: 15px;
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 24px;
+            line-height: 1;
+            background: none;
+            border: none;
+        }
+
+        .modal-close:hover { color: var(--text-bright); }
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .payment-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-bright);
+            padding: 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .payment-btn.selected {
+            border-color: var(--accent-blue);
+            background: rgba(102, 192, 244, 0.1);
+        }
+
+        .field-error {
+            color: #ff7373;
+            font-size: 12px;
+            min-height: 16px;
+            margin-bottom: 10px;
+        }
+
+        /* ITEM DETAIL */
+        .detail-top { display: flex; gap: 20px; flex-wrap: wrap; }
+
+        .detail-img {
+            flex: 0 0 240px;
+            height: 150px;
+            background: radial-gradient(circle, rgba(42,71,94,0.35) 0%, rgba(14,20,29,0.85) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+
+        .detail-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+        .detail-side { flex: 1 1 240px; min-width: 220px; }
+
+        .rarity-pill {
+            display: inline-block;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .detail-price {
+            font-size: 26px;
+            font-weight: bold;
+            color: var(--text-bright);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .change-up { color: #a4d007; font-size: 13px; }
+        .change-down { color: #ff6b6b; font-size: 13px; }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(42, 71, 94, 0.5);
+        }
+
+        .stat-row span:last-child { color: var(--text-bright); font-variant-numeric: tabular-nums; }
+
+        .chart-title {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin: 20px 0 6px;
+        }
+
+        .spark {
+            width: 100%;
+            height: 90px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            display: block;
+        }
+
+        /* NOTIFICATION */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--btn-green);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 3px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 2000;
+            max-width: 320px;
+        }
+
+        /* WEATHER */
+        .weather-widget {
+            display: flex;
+            flex-direction: column;
+            font-size: 12px;
+            line-height: 1.4;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 6px 14px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .weather-city {
+            color: var(--accent-blue);
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 11px;
+        }
+
+        .weather-temp { color: var(--text-bright); font-weight: bold; font-size: 14px; }
+
+        .weather-details { color: var(--text-dim); font-size: 11px; }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px;
+            color: var(--text-dim);
+        }
+
+        /* FOOTER */
+        footer {
+            background-color: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #626366;
+            margin-top: auto;
+        }
+
+        @media (max-width: 600px) {
+            header { padding: 12px 15px; }
+            .container { margin: 18px auto; }
+            .detail-img { flex-basis: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="logo" onclick="switchTab('market')">
+            <span>CS2</span> MARKET
+        </div>
+        <nav>
+            <a class="nav-link active" id="nav-market" onclick="switchTab('market')">Маркет</a>
+            <a class="nav-link" id="nav-profile" onclick="switchTab('profile')">Мой профиль</a>
+        </nav>
+
+        <!-- ПОГОДА В ТАШКЕНТЕ -->
+        <div class="weather-widget" title="Погода в Ташкенте">
+            <span class="weather-city">Ташкент</span>
+            <span class="weather-temp" id="weather-temp">Загрузка...</span>
+            <span class="weather-details" id="weather-details"></span>
+        </div>
+
+        <div class="user-panel">
+            <div class="balance-box">
+                <span>Баланс:</span>
+                <span class="balance-amount" id="user-balance">—</span>
+            </div>
+            <button class="btn-deposit" onclick="openDepositModal()" title="Пополнить баланс">+</button>
+            <img src="images/_fallback.svg" alt="Аватар" class="user-avatar" id="user-avatar">
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+
+        <!-- MARKET TAB -->
+        <div id="market-tab">
+            <div class="filters-bar">
+                <input type="text" class="search-input" id="search-input" placeholder="Поиск скина..." oninput="filterSkins()">
+                <select class="select-filter" id="rarity-filter" onchange="filterSkins()">
+                    <option value="all">Все редкости</option>
+                    <option value="covert">Тайное</option>
+                    <option value="classified">Засекреченное</option>
+                    <option value="restricted">Запрещённое</option>
+                    <option value="milspec">Армейское качество</option>
+                </select>
+                <select class="select-filter" id="sort-filter" onchange="filterSkins()">
+                    <option value="default">Сначала популярные</option>
+                    <option value="asc">Сначала дешевле</option>
+                    <option value="desc">Сначала дороже</option>
+                    <option value="name">По названию</option>
+                </select>
+            </div>
+
+            <div class="results-line" id="results-line"></div>
+
+            <div class="skins-grid" id="skins-container"></div>
+        </div>
+
+        <!-- PROFILE TAB -->
+        <div id="profile-tab" class="profile-section">
+            <div class="profile-header">
+                <img src="images/_fallback.svg" alt="Аватар" class="profile-avatar-large" id="profile-avatar">
+                <div class="profile-details">
+                    <h2 id="profile-username">Gamer_Pro_CS2</h2>
+                    <p style="font-size: 13px; color: var(--text-dim);">Steam ID: 76561198000000000</p>
+                    <div class="trade-url-box">
+                        <input type="text" class="search-input" placeholder="Введите Trade URL..." id="trade-url-input">
+                        <button class="btn-buy" onclick="saveTradeUrl()">Сохранить</button>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="inventory-title">
+                <span>Мой инвентарь</span>
+                <span class="inventory-value" id="inventory-value"></span>
+            </h3>
+            <div class="skins-grid" id="inventory-container"></div>
+
+            <p style="margin-top: 25px; font-size: 12px; color: var(--text-dim);">
+                <button class="btn-secondary" onclick="resetProgress()">Сбросить демо-прогресс</button>
+            </p>
+        </div>
+
+    </div>
+
+    <!-- ITEM DETAIL MODAL -->
+    <div class="modal-overlay" id="item-modal" onclick="if(event.target===this) closeItemModal()">
+        <div class="modal modal-wide">
+            <button class="modal-close" onclick="closeItemModal()" aria-label="Закрыть">&times;</button>
+            <div id="item-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- DEPOSIT MODAL -->
+    <div class="modal-overlay" id="deposit-modal" onclick="if(event.target===this) closeDepositModal()">
+        <div class="modal">
+            <button class="modal-close" onclick="closeDepositModal()" aria-label="Закрыть">&times;</button>
+            <h3 class="modal-title">Пополнение баланса</h3>
+            <p style="font-size: 13px; margin-bottom: 10px;">Выберите способ оплаты:</p>
+            <div class="payment-methods" id="payment-methods">
+                <div class="payment-btn selected" data-method="Карта">Карта</div>
+                <div class="payment-btn" data-method="СБП">СБП</div>
+                <div class="payment-btn" data-method="Крипта">Крипта</div>
+            </div>
+            <p style="font-size: 13px; margin-bottom: 5px;">Сумма пополнения ($):</p>
+            <input type="number" class="search-input" id="deposit-amount" value="100"
+                   min="1" max="10000" step="1" style="width: 100%; margin-bottom: 6px;">
+            <div class="field-error" id="deposit-error"></div>
+            <p style="font-size: 11px; color: var(--text-dim); margin-bottom: 12px;">
+                От $1 до $10 000. Это демо — деньги не списываются.
+            </p>
+            <button class="btn-buy" style="width: 100%; padding: 10px;" onclick="processDeposit()">Пополнить</button>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 CS2 Market — учебный демонстрационный проект. Не аффилировано с Valve Corporation и Steam.</p>
+        <p style="margin-top: 5px;">Все товарные знаки принадлежат их владельцам. Изображения предметов — оригинальная векторная графика проекта.</p>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+    "use strict";
+
+    /* ===================== КАТАЛОГ ТОВАРОВ =====================
+       id — стабильный строковый ключ. Он не зависит от порядка
+       отображения, поэтому сортировка и фильтры не могут привести
+       к покупке "не того" предмета (это была одна из прошлых ошибок).
+
+       img — настоящее изображение предмета с официального CDN Steam.
+       alt — локальный SVG из папки images/ на случай, если CDN
+       недоступен. Картинки не копируются в репозиторий: ссылки ведут
+       на серверы Valve, файлы остаются там.                          */
+    const CATALOG = [
+        { id: "ak-47-asiimov", weapon: "AK-47", name: "Азимов", wear: "Прямо с завода", price: 95, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSIeOaB2qf19F6ueZhW2e2wEt-t2jcytf6dymSO1JxA5oiRecLsRa5kIfkYr-241aLgotHz3-rkGoXuUp8oX57",
+          alt: "images/ak-47-azimov.svg" },
+        { id: "ak-47-fire-serpent", weapon: "AK-47", name: "Огненный змей", wear: "После полевых", price: 700, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0PSneqF-JeKDC2mE_u995LZWTTuygxIYvzSCkpu3cnvFPQB2DpUkROFY4Rntw93lP7i241DbiI1BxSuviHlKunk_6-sHU71lpPMTRLyP4Q",
+          alt: "images/ak-47-zmeinyy-ukus.svg" },
+        { id: "ak-47-vulcan", weapon: "AK-47", name: "Вулкан", wear: "Прямо с завода", price: 280, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSMuWRDGKC_uJ_t-l9AXCxxEh14zjTztivci2ePQZ2W8NzTecD4BKwloLiYeqxtAOIj9gUyyngznQeF7I6QE8",
+          alt: "images/ak-47-zmeinyy-ukus.svg" },
+        { id: "ak-47-neon-revolution", weapon: "AK-47", name: "Неоновая революция", wear: "Немного поношенное", price: 32, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSIf6SHGSY2NF6ueZhW2e3w0524mjQzomreXqVbAAhWJF3RuZfuxC5x920Yurh7gONjY0RxHr4kGoXuT5bpI-V",
+          alt: "images/ak-47-neonovaya-revolyuciya.svg" },
+        { id: "ak-47-redline", weapon: "AK-47", name: "Красная линия", wear: "После полевых", price: 17, rarity: "classified",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSI_-RHGavzedxuPUnFniykEtzsWWBzoyuIiifaAchDZUjTOZe4RC_w4buM-6z7wzbgokUyzK-0H08hRGDMA",
+          alt: "images/ak-47-krasnaya-liniya.svg" },
+        { id: "awp-dragon-lore", weapon: "AWP", name: "Истории о драконе", wear: "После полевых", price: 11000, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk4veqYaF7IfysCnWRxuF4j-B-Xxa_nBovp3Pdwtj9cC_GaAd0DZdwQu9fuhS4kNy0NePntVTbjYpCyyT_3CgY5i9j_a9cBkcCWUKV",
+          alt: "images/awp-plamennyy-strazh.svg" },
+        { id: "awp-asiimov", weapon: "AWP", name: "Азимов", wear: "После полевых", price: 65, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk7uW-V6V-Kf2cGFidxOp_pewnF3nhxEt0sGnSzN76dH3GOg9xC8FyEORftRe-x9PuYurq71bW3d8UnjK-0H0YSTpMGQ",
+          alt: "images/awp-azimov.svg" },
+        { id: "awp-hyper-beast", weapon: "AWP", name: "Гиперзверь", wear: "Немного поношенное", price: 47, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk7uW-V6x0MPWBMWWVwP1ij-1gSCGn20pxtm_WzNuoeHKeaFAnCZUiTe5bt0HqxofmZOrm5Q2IjoMQzS_5iShXrnE8NzWs__c",
+          alt: "images/awp-plamennyy-strazh.svg" },
+        { id: "awp-atheris", weapon: "AWP", name: "Атерис", wear: "Немного поношенное", price: 10, rarity: "restricted",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk7uW-V7JkMPWBMWuZxuZi_rZsS3zgzU8isW3dnIr6eHKfPVAhDpojEe9YsUW4xta1Nuzm5FDci4NbjXKpmWVQppo",
+          alt: "images/awp-ateris.svg" },
+        { id: "m4a4-howl", weapon: "M4A4", name: "Вой", wear: "Немного поношенное", price: 1100, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8ypexwiFO0P_6afVSKP-EAm6extF6ueZhW2exwkl2tmTXwt39eCiUPQR2DMN4TOVetUK8xoLgM-K341eM2otDnC6okGoXufBz_TAB",
+          alt: "images/m4a4-rev-buri.svg" },
+        { id: "m4a4-asiimov", weapon: "M4A4", name: "Азимов", wear: "После полевых", price: 37, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8ypexwiFO0P_6V6V-Kf2cGFidxOp_pewnTii3w0x_tmTRnt2qdHyWaFAjA5UlQOYI5BO5k9bhZunm41OI34NDnjK-0H3pAWw_Rw",
+          alt: "images/m4a4-pustynnyy-udar.svg" },
+        { id: "m4a1-s-printstream", weapon: "M4A1-S", name: "Принтстрим", wear: "Прямо с завода", price: 250, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8ypexwjFS4_ega6F_H_OGMWrEwL9lj_F7Rienhgk1tjyIpYPwJiPTcAAoCpsiEO5ZsUbpm9C2Zuni4VHW3o5EzSX62HxP7Sg96-hWVqYi_6TJz1aW0nxrkGs",
+          alt: "images/m4a1-s-belaya-liniya.svg" },
+        { id: "m4a1-s-chanticos-fire", weapon: "M4A1-S", name: "Огонь Чантико", wear: "После полевых", price: 22, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8ypexwjFS4_ega6F_H_OGMWrEwL9lj_JmWiWnlBYioQKJk4jxNWXFZ1IgC5MiQuZeuhK4wIXnMuPhslCM2oMTxH75hnxK6Htjse4BVqd25OSJ2DU2Q_CD",
+          alt: "images/m4a1-s-ogon-chantiko.svg" },
+        { id: "usp-s-kill-confirmed", weapon: "USP-S", name: "Убийство подтверждено", wear: "После полевых", price: 48, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLkjYbf7itX6vytbbZSI-WsG3SA_uV_vO1WTCa9kxQ1vjiBpYPwJiPTcFB2Xpp5TO5cskG9lYCxZu_jsVCL3o4Xnij23ClO5ik9tegFA_It8qHJz1aWe-uc160",
+          alt: "images/usp-s-chernyy-vihr.svg" },
+        { id: "usp-s-neo-noir", weapon: "USP-S", name: "Неонуар", wear: "Прямо с завода", price: 28, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLkjYbf7itX6vytbbZSI-WsG3SA0tF4v-h7cCW6khUz_WXdmd-vI3uRPwEkApR4QuBcu0Xrk4biYr_mtQXdidlCz3r63Ska7Hx1o7FVWuokIcU",
+          alt: "images/usp-s-neonuar.svg" },
+        { id: "desert-eagle-blaze", weapon: "Desert Eagle", name: "Пламя", wear: "Прямо с завода", price: 210, rarity: "restricted",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL1m5fn8Sdk7vORbqhsLfWAMWuZxuZi_uI_TX6wxxkjsGXXnImsJ37COlUoWcByEOMOtxa5kdXmNu3htVPZjN1bjXKpkHLRfQU",
+          alt: "images/desert-eagle-zhar.svg" },
+        { id: "desert-eagle-hypnotic", weapon: "Desert Eagle", name: "Гипноз", wear: "Прямо с завода", price: 78, rarity: "classified",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL1m5fn8Sdk7vORfqF_NPmUAVicyOl-pK9qSyyywxgjtmnVytyocnLGPA4iWcYmRLYIu0S-xtbuMLjg51DXjoJC02yg2VjGnh4J",
+          alt: "images/desert-eagle-kodovoe-imya.svg" },
+        { id: "glock-18-fade", weapon: "Glock-18", name: "Градиент", wear: "Прямо с завода", price: 170, rarity: "restricted",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL2kpnj9h1a7s2oaaBoH_yaCW-Ej-8u5bZvHnq1w0Vz62TUzNj4eCiVblMmXMAkROJeskLpkdXjMrzksVTAy9US8PY25So",
+          alt: "images/glock-18-vycvetanie.svg" },
+        { id: "glock-18-water-elemental", weapon: "Glock-18", name: "Водная стихия", wear: "Прямо с завода", price: 9, rarity: "classified",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL2kpnj9h1Y-s2pZKtuK72fB3aFxP11te99cCW6khUz_TjVyompc3-QOFR2DJQkFOMJtBbqk9LlY-7n5QLZjtkTxCWqhixPv311o7FVIf8eASQ",
+          alt: "images/glock-18-vodnaya-stihiya.svg" },
+        { id: "ssg-08-blood-in-the-water", weapon: "SSG 08", name: "Кровь в воде", wear: "Прямо с завода", price: 30, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLijZGwpR1Y-s29YKV_K8-fB2CY1aAmsbFtFnDilkUl5j7UzoqsInmVaFd0XMMlELYDshbuxNPvP-yxtlCMlcsbmlWiixNl",
+          alt: "images/ssg-08-krov-v-vode.svg" },
+        { id: "mac-10-neon-rider", weapon: "MAC-10", name: "Неоновый гонщик", wear: "Немного поношенное", price: 13, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8n5WxrR1Y-s2jaac8cM-dC2ie0-dytfNWQyC0nQlp5DzTntmgdC7COABxX5NxQrUOtUS5w4LgMu6zsVCK2IJCmyisjitM6DErvbicsEA0SQ",
+          alt: "images/mac-10-neonovyy-vsadnik.svg" },
+        { id: "p250-asiimov", weapon: "P250", name: "Азимов", wear: "После полевых", price: 4, rarity: "classified",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLhzMOwwiFO0OL8PfRSIeOaB2qf19F6ueZhW2fixx53tWqEm4ugeXuebQN0CZJyRrMJuxm4loCyPr_i51TfjtgXzi79kGoXuUXmUJzm",
+          alt: "images/p250-azimov.svg" },
+        { id: "aug-chameleon", weapon: "AUG", name: "Хамелеон", wear: "Прямо с завода", price: 38, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwi5Hf_jdk7uepV6dlIf2WAmKfz-9_ouRWQyC0nQlpt23VztercCjGbg90C8RyQOcMs0G5x93uZLm37wbe2owTz3j9iShI6TErvbi7ZmzWCw",
+          alt: "images/aug-hronos.svg" },
+        { id: "mp9-hot-rod", weapon: "MP9", name: "Хот-род", wear: "Прямо с завода", price: 25, rarity: "milspec",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8js_f_Cxk_feqV6hkJ_iHQD7Cl7ou5rlsGyi2wBgh4WyDytmqcC6fbQAhC8chEeZZtRLrw4LlNLz8p1uJeM3XA-E",
+          alt: "images/mp9-setka.svg" },
+        { id: "butterfly-knife-fade", weapon: "Butterfly Knife", name: "Градиент", wear: "Прямо с завода", price: 1600, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Z-ua6bbZrLOmsD2avx-9ytd5lRi67gVNwsDvSwtqqc3iXZg4kCZYjReYLtRbum9XgYuvm5wbWjtgUzCn3iSsf8G81tFEeH9rw",
+          alt: "images/nozh-babochka-pereliv.svg" },
+        { id: "karambit-marble-fade", weapon: "Karambit", name: "Мраморный градиент", wear: "Прямо с завода", price: 1900, rarity: "covert",
+          img: "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1idwPx0vORWSSi3kCIrujqNjsGveH2RaVRxX5ohEe4Juhawm4fiM-ji4APf2YMXmSz_hyoduytv4uhWT-N7rfLHGBJ4",
+          alt: "images/nozh-babochka-pereliv.svg" }
+    ];
+
+    const FALLBACK_IMG = "images/_fallback.svg";
+
+    const RARITY_INFO = {
+        covert:     { label: "Тайное",             color: "var(--rarity-covert)" },
+        classified: { label: "Засекреченное",      color: "var(--rarity-classified)" },
+        restricted: { label: "Запрещённое",        color: "var(--rarity-restricted)" },
+        milspec:    { label: "Армейское качество", color: "var(--rarity-milspec)" }
+    };
+
+    const STORAGE_KEY = "cs2market.state.v3";
+    const START_BALANCE = 500;
+    const DEPOSIT_MIN = 1;
+    const DEPOSIT_MAX = 10000;
+    const SELL_RATE = 0.9;   // площадка удерживает 10% комиссии при продаже
+
+    /* ===================== ДЕНЬГИ =====================
+       Все суммы — целые доллары США. Единый форматтер гарантирует
+       одинаковый вид валюты в балансе, ценах и инвентаре.        */
+    const moneyFormatter = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 0
+    });
+
+    function toMoney(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n)) return null;   // отсекаем NaN / Infinity
+        return Math.max(0, Math.round(n));
+    }
+
+    function formatMoney(value) {
+        const n = toMoney(value);
+        return n === null ? "—" : moneyFormatter.format(n);
+    }
+
+    /* ===================== ДЕТЕРМИНИРОВАННЫЙ ГЕНЕРАТОР =====================
+       Количество лотов и история цены считаются из id предмета,
+       поэтому они одинаковы при каждой загрузке страницы.          */
+    function hash32(str) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+    }
+
+    function makeRng(seed) {
+        let s = seed >>> 0 || 1;
+        return function () {
+            s ^= s << 13; s >>>= 0;
+            s ^= s >> 17;
+            s ^= s << 5;  s >>>= 0;
+            return s / 4294967296;
+        };
+    }
+
+    const marketMeta = new Map();
+
+    function getMeta(skin) {
+        if (marketMeta.has(skin.id)) return marketMeta.get(skin.id);
+
+        const rng = makeRng(hash32(skin.id));
+        const base = toMoney(skin.price) || 0;
+
+        const history = [];
+        let cur = base * (0.86 + rng() * 0.18);
+        for (let i = 0; i < 30; i++) {
+            cur += (rng() - 0.48) * base * 0.045;
+            cur = Math.min(Math.max(cur, base * 0.72), base * 1.28);
+            history.push(Math.max(1, Math.round(cur)));
+        }
+        history[history.length - 1] = base;   // последняя точка = текущая цена
+
+        const prev = history[history.length - 2] || base;
+        const changePct = prev > 0 ? ((base - prev) / prev) * 100 : 0;
+
+        const meta = {
+            listings: 2 + Math.floor(rng() * 180),
+            float: (rng() * 0.45).toFixed(4),
+            history: history,
+            changePct: changePct,
+            median: Math.round(history.reduce((a, b) => a + b, 0) / history.length)
+        };
+        marketMeta.set(skin.id, meta);
+        return meta;
+    }
+
+    /* ===================== СОСТОЯНИЕ =====================  */
+    let state = { balance: START_BALANCE, inventory: [], tradeUrl: "" };
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            const saved = JSON.parse(raw);
+
+            const bal = toMoney(saved && saved.balance);
+            if (bal !== null) state.balance = bal;
+
+            if (Array.isArray(saved && saved.inventory)) {
+                // Берём только записи, которые действительно есть в каталоге,
+                // и восстанавливаем цену покупки, а не текущую.
+                state.inventory = saved.inventory
+                    .map(function (entry) {
+                        const skin = CATALOG.find(function (s) { return s.id === entry.id; });
+                        if (!skin) return null;
+                        const paid = toMoney(entry.paid);
+                        return {
+                            id: skin.id,
+                            paid: paid === null ? toMoney(skin.price) : paid,
+                            at: entry.at || Date.now()
+                        };
+                    })
+                    .filter(Boolean);
+            }
+
+            if (typeof (saved && saved.tradeUrl) === "string") state.tradeUrl = saved.tradeUrl;
+        } catch (e) {
+            console.warn("Не удалось прочитать сохранённое состояние:", e);
+        }
+    }
+
+    function saveState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+            // приватный режим браузера — просто работаем без сохранения
+            console.warn("Состояние не сохранено:", e);
+        }
+    }
+
+    function findSkin(id) {
+        return CATALOG.find(function (s) { return s.id === id; }) || null;
+    }
+
+    /* ===================== ОТРИСОВКА =====================  */
+    /* Цепочка подстановки: официальный CDN Steam -> локальный SVG из
+       репозитория -> общая заглушка. Поэтому пустых карточек не бывает
+       даже если CDN недоступен или провайдер его блокирует.            */
+    window.fallbackImg = function (el) {
+        const alt = el.getAttribute("data-alt");
+        if (alt && el.src.indexOf(alt) === -1) {
+            el.setAttribute("data-alt", "");
+            el.src = alt;
+        } else {
+            el.onerror = null;
+            el.src = FALLBACK_IMG;
+        }
+    };
+
+    function imgTag(skin, cls) {
+        return '<img src="' + skin.img + '" alt="' + escapeHtml(skin.weapon + " | " + skin.name) + '"' +
+               (cls ? ' class="' + cls + '"' : "") +
+               ' data-alt="' + (skin.alt || FALLBACK_IMG) + '"' +
+               ' loading="lazy" onerror="fallbackImg(this)">';
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+    }
+
+    function renderSkins(skins) {
+        const container = document.getElementById("skins-container");
+        const line = document.getElementById("results-line");
+        container.innerHTML = "";
+
+        line.textContent = skins.length
+            ? "Найдено предметов: " + skins.length + " из " + CATALOG.length
+            : "";
+
+        if (skins.length === 0) {
+            container.innerHTML = '<p class="empty-state">Ничего не найдено. Попробуйте изменить запрос или фильтр.</p>';
+            return;
+        }
+
+        const frag = document.createDocumentFragment();
+
+        skins.forEach(function (skin) {
+            const meta = getMeta(skin);
+            const rarity = RARITY_INFO[skin.rarity] || RARITY_INFO.milspec;
+            const price = toMoney(skin.price);
+            const affordable = price !== null && state.balance >= price;
+
+            const card = document.createElement("div");
+            card.className = "skin-card";
+            card.innerHTML =
+                '<div class="skin-rarity-bar" style="background-color:' + rarity.color + '"></div>' +
+                '<div class="skin-img-wrap" data-open="' + skin.id + '">' + imgTag(skin) + '</div>' +
+                '<div class="skin-info">' +
+                    '<span class="skin-weapon">' + escapeHtml(skin.weapon) + '</span>' +
+                    '<div class="skin-name" data-open="' + skin.id + '" title="' +
+                        escapeHtml(skin.name) + '">' + escapeHtml(skin.name) + '</div>' +
+                    '<div class="skin-meta">' +
+                        '<span class="skin-wear">' + escapeHtml(skin.wear) + '</span>' +
+                        '<span class="skin-listings">' + meta.listings + ' лот.</span>' +
+                    '</div>' +
+                    '<div class="skin-bottom">' +
+                        '<span class="skin-price">' + formatMoney(price) +
+                            '<small>медиана ' + formatMoney(meta.median) + '</small></span>' +
+                        '<button class="btn-buy" data-buy="' + skin.id + '"' +
+                            (affordable ? "" : " disabled") + '>' +
+                            (affordable ? "Купить" : "Не хватает") + '</button>' +
+                    '</div>' +
+                '</div>';
+            frag.appendChild(card);
+        });
+
+        container.appendChild(frag);
+    }
+
+    function renderInventory() {
+        const container = document.getElementById("inventory-container");
+        const valueEl = document.getElementById("inventory-value");
+        container.innerHTML = "";
+
+        if (state.inventory.length === 0) {
+            container.innerHTML = '<p class="empty-state">Инвентарь пуст. Купите скины на маркете.</p>';
+            valueEl.textContent = "";
+            return;
+        }
+
+        let paidTotal = 0;
+        let nowTotal = 0;
+
+        const frag = document.createDocumentFragment();
+
+        state.inventory.forEach(function (entry, index) {
+            const skin = findSkin(entry.id);
+            if (!skin) return;   // защита: предмет пропал из каталога
+
+            const paid = toMoney(entry.paid) || 0;
+            const now = toMoney(skin.price) || 0;
+            paidTotal += paid;
+            nowTotal += now;
+
+            const rarity = RARITY_INFO[skin.rarity] || RARITY_INFO.milspec;
+            const sellFor = Math.round(now * SELL_RATE);
+            const diff = now - paid;
+            const diffCls = diff >= 0 ? "change-up" : "change-down";
+            const diffTxt = (diff >= 0 ? "+" : "−") + formatMoney(Math.abs(diff));
+
+            const card = document.createElement("div");
+            card.className = "skin-card";
+            card.innerHTML =
+                '<div class="skin-rarity-bar" style="background-color:' + rarity.color + '"></div>' +
+                '<div class="skin-img-wrap" data-open="' + skin.id + '">' + imgTag(skin) + '</div>' +
+                '<div class="skin-info">' +
+                    '<span class="skin-weapon">' + escapeHtml(skin.weapon) + '</span>' +
+                    '<div class="skin-name">' + escapeHtml(skin.name) + '</div>' +
+                    '<div class="skin-meta">' +
+                        '<span class="skin-wear">' + escapeHtml(skin.wear) + '</span>' +
+                        '<span class="skin-listings ' + diffCls + '">' + diffTxt + '</span>' +
+                    '</div>' +
+                    '<div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">' +
+                        'Куплен за ' + formatMoney(paid) + '</div>' +
+                    '<div class="skin-bottom">' +
+                        '<button class="btn-buy" data-sell="' + index + '">Продать ' +
+                            formatMoney(sellFor) + '</button>' +
+                        '<button class="btn-secondary" data-withdraw="' + index + '">Вывести</button>' +
+                    '</div>' +
+                '</div>';
+            frag.appendChild(card);
+        });
+
+        container.appendChild(frag);
+
+        const delta = nowTotal - paidTotal;
+        valueEl.innerHTML =
+            "Предметов: <b>" + state.inventory.length + "</b> · " +
+            "Вложено: <b>" + formatMoney(paidTotal) + "</b> · " +
+            "Сейчас стоит: <b>" + formatMoney(nowTotal) + "</b> " +
+            '<span class="' + (delta >= 0 ? "change-up" : "change-down") + '">(' +
+            (delta >= 0 ? "+" : "−") + formatMoney(Math.abs(delta)) + ")</span>";
+    }
+
+    function updateBalanceUI() {
+        document.getElementById("user-balance").textContent = formatMoney(state.balance);
+    }
+
+    /* ===================== ТОРГОВЫЕ ОПЕРАЦИИ =====================  */
+    function buySkin(id) {
+        const skin = findSkin(id);
+        if (!skin) {                                  // раньше здесь падал TypeError
+            showToast("Предмет не найден на площадке.", true);
+            return;
+        }
+
+        const price = toMoney(skin.price);
+        if (price === null) {
+            showToast("У предмета некорректная цена, покупка отменена.", true);
+            return;
+        }
+
+        if (state.balance < price) {
+            showToast("Не хватает " + formatMoney(price - state.balance) + " на балансе.", true);
+            return;
+        }
+
+        state.balance -= price;
+        state.inventory.push({ id: skin.id, paid: price, at: Date.now() });
+
+        saveState();
+        updateBalanceUI();
+        filterSkins();
+        renderInventory();
+        showToast("Куплено: " + skin.weapon + " | " + skin.name + " за " + formatMoney(price));
+    }
+
+    function sellSkin(index) {
+        const entry = state.inventory[index];
+        if (!entry) return;
+
+        const skin = findSkin(entry.id);
+        if (!skin) { showToast("Предмет недоступен для продажи.", true); return; }
+
+        const payout = toMoney((toMoney(skin.price) || 0) * SELL_RATE);
+        if (payout === null) { showToast("Не удалось рассчитать цену продажи.", true); return; }
+
+        state.inventory.splice(index, 1);
+        state.balance += payout;
+
+        saveState();
+        updateBalanceUI();
+        filterSkins();
+        renderInventory();
+        showToast("Продано за " + formatMoney(payout) + " (комиссия 10%)");
+    }
+
+    function withdrawSkin(index) {
+        const entry = state.inventory[index];
+        if (!entry) return;
+
+        if (!isValidTradeUrl(state.tradeUrl)) {
+            showToast("Сначала сохраните корректный Trade URL в профиле.", true);
+            document.getElementById("trade-url-input").focus();
+            return;
+        }
+
+        const skin = findSkin(entry.id);
+        state.inventory.splice(index, 1);
+        saveState();
+        renderInventory();
+        showToast("Запрос на обмен отправлен (демо): " + (skin ? skin.name : "предмет"));
+    }
+
+    /* ===================== ФИЛЬТРЫ =====================  */
+    function filterSkins() {
+        const searchVal = document.getElementById("search-input").value.trim().toLowerCase();
+        const rarityVal = document.getElementById("rarity-filter").value;
+        const sortVal = document.getElementById("sort-filter").value;
+
+        const result = CATALOG.filter(function (skin) {
+            const haystack = (skin.weapon + " " + skin.name + " " + skin.wear).toLowerCase();
+            const matchesSearch = !searchVal || haystack.indexOf(searchVal) !== -1;
+            const matchesRarity = rarityVal === "all" || skin.rarity === rarityVal;
+            return matchesSearch && matchesRarity;
+        });
+
+        if (sortVal === "asc") {
+            result.sort(function (a, b) { return (toMoney(a.price) || 0) - (toMoney(b.price) || 0); });
+        } else if (sortVal === "desc") {
+            result.sort(function (a, b) { return (toMoney(b.price) || 0) - (toMoney(a.price) || 0); });
+        } else if (sortVal === "name") {
+            result.sort(function (a, b) {
+                return (a.weapon + a.name).localeCompare(b.weapon + b.name, "ru");
+            });
+        }
+
+        renderSkins(result);
+    }
+
+    /* ===================== КАРТОЧКА ПРЕДМЕТА =====================  */
+    function sparkline(history) {
+        if (!history || history.length < 2) return "";
+        const w = 580, h = 90, pad = 6;
+        const min = Math.min.apply(null, history);
+        const max = Math.max.apply(null, history);
+        const span = max - min || 1;
+
+        const pts = history.map(function (v, i) {
+            const x = pad + (i / (history.length - 1)) * (w - pad * 2);
+            const y = pad + (1 - (v - min) / span) * (h - pad * 2);
+            return x.toFixed(1) + "," + y.toFixed(1);
+        });
+
+        const rising = history[history.length - 1] >= history[0];
+        const stroke = rising ? "#a4d007" : "#ff6b6b";
+
+        return '<svg class="spark" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none">' +
+               '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + stroke +
+               '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+               '<polyline points="' + pad + "," + (h - pad) + " " + pts.join(" ") + " " +
+               (w - pad) + "," + (h - pad) + '" fill="' + stroke + '" opacity="0.12" stroke="none"/>' +
+               "</svg>";
+    }
+
+    function openItemModal(id) {
+        const skin = findSkin(id);
+        if (!skin) return;
+
+        const meta = getMeta(skin);
+        const rarity = RARITY_INFO[skin.rarity] || RARITY_INFO.milspec;
+        const price = toMoney(skin.price);
+        const affordable = price !== null && state.balance >= price;
+        const changeCls = meta.changePct >= 0 ? "change-up" : "change-down";
+        const changeTxt = (meta.changePct >= 0 ? "▲ +" : "▼ ") + meta.changePct.toFixed(2) + "%";
+
+        document.getElementById("item-modal-body").innerHTML =
+            '<h3 class="modal-title">' + escapeHtml(skin.weapon + " | " + skin.name) + "</h3>" +
+            '<div class="detail-top">' +
+                '<div class="detail-img">' + imgTag(skin) + "</div>" +
+                '<div class="detail-side">' +
+                    '<span class="rarity-pill" style="background:' + rarity.color + '">' +
+                        rarity.label + "</span>" +
+                    '<div class="detail-price">' + formatMoney(price) + "</div>" +
+                    '<div class="' + changeCls + '" style="margin-bottom:12px;">' + changeTxt +
+                        " за сутки</div>" +
+                    '<div class="stat-row"><span>Износ</span><span>' +
+                        escapeHtml(skin.wear) + "</span></div>" +
+                    '<div class="stat-row"><span>Float</span><span>' + meta.float + "</span></div>" +
+                    '<div class="stat-row"><span>Лотов в продаже</span><span>' +
+                        meta.listings + "</span></div>" +
+                    '<div class="stat-row"><span>Медиана за 30 дней</span><span>' +
+                        formatMoney(meta.median) + "</span></div>" +
+                    '<button class="btn-buy" style="width:100%;margin-top:16px;padding:10px;" ' +
+                        'data-buy="' + skin.id + '"' + (affordable ? "" : " disabled") + ">" +
+                        (affordable ? "Купить за " + formatMoney(price)
+                                    : "Не хватает " + formatMoney(price - state.balance)) +
+                    "</button>" +
+                "</div>" +
+            "</div>" +
+            '<div class="chart-title">История цены за 30 дней</div>' +
+            sparkline(meta.history);
+
+        document.getElementById("item-modal").classList.add("open");
+    }
+
+    function closeItemModal() {
+        document.getElementById("item-modal").classList.remove("open");
+    }
+
+    /* ===================== ПОПОЛНЕНИЕ =====================  */
+    function openDepositModal() {
+        document.getElementById("deposit-error").textContent = "";
+        document.getElementById("deposit-modal").classList.add("open");
+        document.getElementById("deposit-amount").focus();
+    }
+
+    function closeDepositModal() {
+        document.getElementById("deposit-modal").classList.remove("open");
+    }
+
+    function processDeposit() {
+        const input = document.getElementById("deposit-amount");
+        const errEl = document.getElementById("deposit-error");
+        const raw = input.value.trim();
+
+        // Раньше parseInt("") давал NaN, окно молча ничего не делало.
+        if (raw === "") { errEl.textContent = "Введите сумму пополнения."; return; }
+
+        const parsed = Number(raw);
+        if (!Number.isFinite(parsed)) { errEl.textContent = "Сумма должна быть числом."; return; }
+
+        const amount = Math.floor(parsed);
+        if (amount < DEPOSIT_MIN) {
+            errEl.textContent = "Минимальная сумма — " + formatMoney(DEPOSIT_MIN) + ".";
+            return;
+        }
+        if (amount > DEPOSIT_MAX) {
+            errEl.textContent = "Максимальная сумма — " + formatMoney(DEPOSIT_MAX) + ".";
+            return;
+        }
+
+        errEl.textContent = "";
+        state.balance = toMoney(state.balance + amount);
+        saveState();
+        updateBalanceUI();
+        filterSkins();
+        closeDepositModal();
+        showToast("Баланс пополнен на " + formatMoney(amount) + " (демо)");
+    }
+
+    /* ===================== ПРОФИЛЬ =====================  */
+    function isValidTradeUrl(url) {
+        return typeof url === "string" &&
+               /^https?:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d+&token=\S+/.test(url.trim());
+    }
+
+    function saveTradeUrl() {
+        const value = document.getElementById("trade-url-input").value.trim();
+        if (!isValidTradeUrl(value)) {
+            showToast("Введите корректный Trade URL со steamcommunity.com", true);
+            return;
+        }
+        state.tradeUrl = value;
+        saveState();
+        showToast("Trade URL сохранён.");
+    }
+
+    function resetProgress() {
+        state = { balance: START_BALANCE, inventory: [], tradeUrl: "" };
+        saveState();
+        document.getElementById("trade-url-input").value = "";
+        updateBalanceUI();
+        filterSkins();
+        renderInventory();
+        showToast("Демо-прогресс сброшен.");
+    }
+
+    /* ===================== НАВИГАЦИЯ =====================  */
+    function switchTab(tab) {
+        document.getElementById("market-tab").style.display = tab === "market" ? "block" : "none";
+        document.getElementById("profile-tab").style.display = tab === "profile" ? "block" : "none";
+        document.getElementById("nav-market").classList.toggle("active", tab === "market");
+        document.getElementById("nav-profile").classList.toggle("active", tab === "profile");
+        if (tab === "profile") renderInventory();
+    }
+
+    /* ===================== УВЕДОМЛЕНИЯ =====================  */
+    let toastTimer = null;
+    function showToast(message, isError) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.style.backgroundColor = isError ? "var(--danger)" : "var(--btn-green)";
+        toast.style.display = "block";
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.style.display = "none"; }, 3200);
+    }
+
+    /* ===================== ПОГОДА В ТАШКЕНТЕ =====================  */
+    const weatherUrl =
+        "https://api.open-meteo.com/v1/forecast" +
+        "?latitude=41.2995&longitude=69.2401" +
+        "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code" +
+        "&timezone=Asia%2FTashkent";
+
+    const weatherCodes = {
+        0: "Ясно", 1: "Преимущественно ясно", 2: "Переменная облачность", 3: "Пасмурно",
+        45: "Туман", 48: "Изморозь",
+        51: "Лёгкая морось", 53: "Морось", 55: "Сильная морось",
+        61: "Небольшой дождь", 63: "Дождь", 65: "Сильный дождь",
+        71: "Небольшой снег", 73: "Снег", 75: "Сильный снег",
+        80: "Ливень", 95: "Гроза"
+    };
+
+    async function loadWeather() {
+        const tempEl = document.getElementById("weather-temp");
+        const detailsEl = document.getElementById("weather-details");
+        try {
+            const res = await fetch(weatherUrl);
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const data = await res.json();
+            const c = data && data.current;
+            if (!c || typeof c.temperature_2m !== "number") throw new Error("Нет данных");
+
+            tempEl.textContent = Math.round(c.temperature_2m) + "°C, " +
+                                 (weatherCodes[c.weather_code] || "—");
+            detailsEl.textContent = "Ощущается " + Math.round(c.apparent_temperature) +
+                                    "°C · Ветер " + c.wind_speed_10m + " км/ч";
+        } catch (e) {
+            tempEl.textContent = "Погода недоступна";
+            detailsEl.textContent = "";
+        }
+    }
+
+    /* ===================== ДЕЛЕГИРОВАНИЕ СОБЫТИЙ =====================
+       Один обработчик на документ вместо инлайновых onclick с id —
+       кнопка всегда знает свой стабильный ключ.                      */
+    document.addEventListener("click", function (event) {
+        const buy = event.target.closest("[data-buy]");
+        if (buy && !buy.disabled) { buySkin(buy.getAttribute("data-buy")); return; }
+
+        const sell = event.target.closest("[data-sell]");
+        if (sell) { sellSkin(Number(sell.getAttribute("data-sell"))); return; }
+
+        const wd = event.target.closest("[data-withdraw]");
+        if (wd) { withdrawSkin(Number(wd.getAttribute("data-withdraw"))); return; }
+
+        const open = event.target.closest("[data-open]");
+        if (open) { openItemModal(open.getAttribute("data-open")); return; }
+
+        const pay = event.target.closest(".payment-btn");
+        if (pay) {
+            document.querySelectorAll(".payment-btn").forEach(function (b) {
+                b.classList.remove("selected");
+            });
+            pay.classList.add("selected");
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") { closeItemModal(); closeDepositModal(); }
+    });
+
+    /* ===================== СТАРТ =====================  */
+    document.addEventListener("DOMContentLoaded", function () {
+        loadState();
+
+        document.getElementById("trade-url-input").value = state.tradeUrl || "";
+
+        // Аватар из Steam: если внешняя картинка не загрузится,
+        // остаётся локальная заглушка, а не "битое" изображение.
+        const steamAvatar = "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg";
+        [document.getElementById("user-avatar"), document.getElementById("profile-avatar")]
+            .forEach(function (el) {
+                if (!el) return;
+                const probe = new Image();
+                probe.onload = function () { el.src = steamAvatar; };
+                probe.src = steamAvatar;
+            });
+
+        updateBalanceUI();
+        filterSkins();
+        renderInventory();
+
+        loadWeather();
+        setInterval(loadWeather, 10 * 60 * 1000);
+    });
+    </script>
+</body>
+</html>
